@@ -19,10 +19,45 @@ A powerful AI-powered contextual chat plugin for Docusaurus that brings intellig
 
 ## 📦 Installation
 
+> **Note:** This plugin is not yet published to npm. Use one of the following methods:
+
+### Option 1: Install from GitHub (after pushing)
+
 ```bash
-npm install docusaurus-plugin-ai-chat
+npm install edujbarrios/docusaurus-plugin-ai-chat
 # or
-yarn add docusaurus-plugin-ai-chat
+yarn add edujbarrios/docusaurus-plugin-ai-chat
+```
+
+### Option 2: Local Development
+
+```bash
+# Clone the repository
+git clone https://github.com/edujbarrios/docusaurus-plugin-ai-chat.git
+cd docusaurus-plugin-ai-chat
+
+# Build the plugin
+npm install
+npm run build
+
+# Link locally
+npm link
+
+# In your Docusaurus project
+npm link docusaurus-plugin-ai-chat
+```
+
+### Option 3: Publish to npm (for maintainers)
+
+```bash
+# Login to npm
+npm login
+
+# Publish
+npm publish
+
+# Then users can install with:
+# npm install docusaurus-plugin-ai-chat
 ```
 
 ## 🚀 Quick Start
@@ -335,7 +370,6 @@ MIT License - see [LICENSE](LICENSE) file for details.
 **Eduardo J. Barrios (edujbarrios)**
 
 - GitHub: [@edujbarrios](https://github.com/edujbarrios)
-- Email: [your-email@example.com]
 
 ## 🙏 Acknowledgments
 
@@ -355,6 +389,3 @@ MIT License - see [LICENSE](LICENSE) file for details.
 - [Issues](https://github.com/edujbarrios/docusaurus-plugin-ai-chat/issues)
 - [Changelog](CHANGELOG.md)
 
----
-
-Made with ❤️ by Eduardo J. Barrios
