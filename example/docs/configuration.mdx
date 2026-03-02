@@ -1,0 +1,273 @@
+---
+title: Configuration
+---
+
+# Configuration Guide
+
+Complete reference for configuring the AI Chat Plugin.
+
+## Basic Configuration
+
+Minimal setup in `docusaurus.config.js`:
+
+```js
+module.exports = {
+  plugins: [
+    [
+      'docusaurus-plugin-ai-chat',
+      {
+        provider: 'openai-compatible',
+        apiKey: process.env.AI_API_KEY,
+        model: 'gpt-4o-mini',
+        embeddingsModel: 'text-embedding-3-small',
+      },
+    ],
+  ],
+};
+```
+
+## Provider Configuration
+
+### OpenAI
+
+```js
+{
+  provider: 'openai-compatible',
+  apiKey: process.env.OPENAI_API_KEY,
+  baseUrl: 'https://api.openai.com/v1',
+  model: 'gpt-4o-mini',
+  embeddingsModel: 'text-embedding-3-small',
+}
+```
+
+### Azure OpenAI
+
+```js
+{
+  provider: 'openai-compatible',
+  apiKey: process.env.AZURE_OPENAI_KEY,
+  baseUrl: 'https://your-resource.openai.azure.com/openai/deployments',
+  model: 'your-deployment-name',
+  embeddingsModel: 'your-embeddings-deployment',
+}
+```
+
+### Other Compatible APIs
+
+Any OpenAI-compatible API works:
+
+```js
+{
+  provider: 'openai-compatible',
+  apiKey: process.env.API_KEY,
+  baseUrl: 'https://your-api.example.com/v1',
+  model: 'your-model',
+  embeddingsModel: 'your-embeddings-model',
+}
+```
+
+## Indexing Options
+
+### Chunk Size
+
+Control how content is split:
+
+```js
+{
+  chunkSizeTokens: 800,        // Size of each chunk
+  chunkOverlapTokens: 80,      // Overlap between chunks
+}
+```
+
+**Guidelines:**
+- Smaller chunks (400-600): Better for precise answers
+- Larger chunks (800-1200): Better for context
+- Overlap (10-20%): Prevents splitting related content
+
+### Index Type
+
+Choose storage format:
+
+```js
+{
+  index: {
+    type: 'json',  // or 'sqlite'
+    path: '.docusaurus/ai-index.json',
+  },
+}
+```
+
+**JSON:**
+- ✅ Simple, portable
+- ✅ No dependencies
+- ❌ Slower for large sites
+
+**SQLite:**
+- ✅ Fast queries
+- ✅ Efficient storage
+- ❌ Requires better-sqlite3
+
+## Retrieval Options
+
+### Top K
+
+Number of chunks to retrieve:
+
+```js
+{
+  topK: 6,  // Retrieve 6 most similar chunks
+}
+```
+
+**Guidelines:**
+- Lower (3-4): Faster, more focused
+- Higher (8-12): More context, slower
+
+### Current Page Preference
+
+Boost results from current page:
+
+```js
+{
+  preferCurrentPage: true,  // Multiply score by 1.3 for current page
+}
+```
+
+Useful for page-specific questions.
+
+## Generation Options
+
+### Context Limits
+
+Maximum tokens in context:
+
+```js
+{
+  maxTokensContext: 4000,  // Tokens sent to LLM
+}
+```
+
+Must fit within model's context window.
+
+### Streaming
+
+Enable real-time responses:
+
+```js
+{
+  enableStreaming: true,  // Use SSE for streaming
+}
+```
+
+## Rate Limiting
+
+Prevent abuse:
+
+```js
+{
+  enableRateLimit: true,
+  rateLimitPerMinute: 20,  // Requests per minute per IP
+}
+```
+
+Disable in development:
+
+```js
+{
+  enableRateLimit: false,
+}
+```
+
+## External Endpoint
+
+Use external API instead of local server:
+
+```js
+{
+  endpointUrl: 'https://your-api.vercel.app/api/ai-chat',
+}
+```
+
+When set, the client calls this URL instead of `/api/ai-chat`.
+
+## Content Directories
+
+Specify which directories to index:
+
+```js
+{
+  contentDirs: ['docs', 'blog', 'guides'],
+}
+```
+
+Default is `['docs']`.
+
+## Complete Example
+
+Full configuration:
+
+```js
+module.exports = {
+  plugins: [
+    [
+      'docusaurus-plugin-ai-chat',
+      {
+        // Provider
+        provider: 'openai-compatible',
+        apiKey: process.env.AI_API_KEY,
+        baseUrl: 'https://api.openai.com/v1',
+        model: 'gpt-4o-mini',
+        embeddingsModel: 'text-embedding-3-small',
+        
+        // Indexing
+        chunkSizeTokens: 800,
+        chunkOverlapTokens: 80,
+        index: {
+          type: 'json',
+          path: '.docusaurus/ai-index.json',
+        },
+        contentDirs: ['docs'],
+        
+        // Retrieval
+        topK: 6,
+        preferCurrentPage: true,
+        maxTokensContext: 4000,
+        
+        // Generation
+        enableStreaming: true,
+        
+        // Security
+        enableRateLimit: true,
+        rateLimitPerMinute: 20,
+        
+        // Deployment
+        endpointUrl: null,
+      },
+    ],
+  ],
+};
+```
+
+## Environment Variables
+
+Create `.env`:
+
+```env
+AI_API_KEY=sk-...
+AI_BASE_URL=https://api.openai.com/v1
+```
+
+Load in config:
+
+```js
+require('dotenv').config();
+
+module.exports = {
+  // ...
+};
+```
+
+## Next Steps
+
+- [Security Best Practices](./security)
+- [API Reference](./api-reference)

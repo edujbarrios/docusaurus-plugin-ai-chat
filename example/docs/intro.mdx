@@ -1,0 +1,120 @@
+---
+title: Introduction
+slug: /intro
+---
+
+# Welcome to AI Chat Plugin Example
+
+This is an example Docusaurus site demonstrating the **docusaurus-plugin-ai-chat** plugin.
+
+## What is this plugin?
+
+The AI Chat Plugin adds an intelligent, context-aware chatbot to your Docusaurus documentation. It uses:
+
+- **RAG (Retrieval Augmented Generation)** - Semantic search over your docs
+- **OpenAI-compatible APIs** - Works with OpenAI, Azure OpenAI, or compatible endpoints
+- **Smart Citations** - Every answer includes links back to source documents
+
+## Features
+
+### 🤖 Intelligent Answers
+
+Ask questions about your documentation in natural language. The AI will search through your content and provide accurate answers based on what's actually written.
+
+### 📚 Source Citations
+
+Every response includes citations showing where the information came from. Click on them to jump directly to the relevant section.
+
+### ⚡ Real-time Streaming
+
+Responses stream in token-by-token for a smooth, interactive experience (when enabled).
+
+### 🎨 Theme-Aware
+
+The chat panel automatically respects your site's dark/light theme settings.
+
+## Try It Out!
+
+Look for the floating chat button in the bottom-right corner of this page. Try asking:
+
+- "What is this plugin?"
+- "How do I install it?"
+- "What are the main features?"
+- "How does RAG work?"
+
+## How It Works
+
+```mermaid
+graph LR
+    A[User Question] --> B[Embed Query]
+    B --> C[Vector Search]
+    C --> D[Retrieve TopK Chunks]
+    D --> E[Build Context]
+    E --> F[LLM Generation]
+    F --> G[Answer + Citations]
+```
+
+### Build Time
+
+During `docusaurus build`, the plugin:
+
+1. Scans all MDX files in your docs
+2. Extracts text, headings, and code blocks
+3. Chunks content into semantic pieces
+4. Generates embeddings for each chunk
+5. Saves index to `.docusaurus/ai-index.json`
+
+### Runtime
+
+When a user asks a question:
+
+1. Query is converted to an embedding vector
+2. Similar chunks are found using cosine similarity
+3. Top K chunks form the context
+4. LLM generates an answer based on context
+5. Citations are extracted and returned
+
+## Installation
+
+```bash
+npm install docusaurus-plugin-ai-chat
+```
+
+Add to your `docusaurus.config.js`:
+
+```js
+module.exports = {
+  plugins: [
+    [
+      'docusaurus-plugin-ai-chat',
+      {
+        provider: 'openai-compatible',
+        apiKey: process.env.AI_API_KEY,
+        model: 'gpt-4o-mini',
+        embeddingsModel: 'text-embedding-3-small',
+      },
+    ],
+  ],
+};
+```
+
+## Configuration
+
+See the [Configuration Guide](./configuration) for all available options.
+
+## Security
+
+The plugin includes multiple security features:
+
+- **Prompt Injection Guards** - Prevents malicious instructions in docs
+- **Rate Limiting** - Prevents API abuse
+- **Input Sanitization** - Cleans user input
+- **Context Limits** - Prevents excessive token usage
+
+Learn more in the [Security Guide](./security).
+
+## Next Steps
+
+- Read the [Configuration Guide](./configuration)
+- Check the [Security Best Practices](./security)
+- Explore the [API Reference](./api-reference)

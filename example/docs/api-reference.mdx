@@ -1,0 +1,477 @@
+---
+title: API Reference
+---
+
+# API Reference
+
+Complete API documentation for the AI Chat Plugin.
+
+## Plugin Options
+
+### PluginOptions Type
+
+```typescript
+interface PluginOptions {
+  // Provider configuration
+  provider: 'openai-compatible' | 'ollama';
+  apiKey?: string;
+  baseUrl?: string;
+  model: string;
+  embeddingsModel: string;
+  
+  // Indexing configuration
+  chunkSizeTokens?: number;
+  chunkOverlapTokens?: number;
+  index?: {
+    type: 'json' | 'sqlite';
+    path?: string;
+  };
+  contentDirs?: string[];
+  
+  // Retrieval configuration
+  topK?: number;
+  preferCurrentPage?: boolean;
+  maxTokensContext?: number;
+  
+  // Generation configuration
+  enableStreaming?: boolean;
+  
+  // Security configuration
+  enableRateLimit?: boolean;
+  rateLimitPerMinute?: number;
+  
+  // Deployment configuration
+  endpointUrl?: string | null;
+}
+```
+
+## Server API
+
+### POST /api/ai-chat
+
+Non-streaming chat endpoint.
+
+**Request:**
+
+```typescript
+interface ChatRequest {
+  message: string;
+  currentRoute?: string;
+  history?: Array<{
+    role: 'user' | 'assistant';
+    content: string;
+  }>;
+}
+```
+
+**Example:**
+
+```bash
+curl -X POST http://localhost:3001/api/ai-chat \
+  -H "Content-Type: application/json" \
+  -d '{
+    "message": "How do I install this plugin?",
+    "currentRoute": "/docs/intro"
+  }'
+```
+
+**Response:**
+
+```typescript
+interface ChatResponse {
+  answer: string;
+  citations: Citation[];
+  debug?: {
+    topResults: SearchResult[];
+    tokensUsed?: number;
+  };
+}
+
+interface Citation {
+  route: string;
+  anchor?: string;
+  title: string;
+  snippet: string;
+}
+```
+
+**Example Response:**
+
+```json
+{
+  "answer": "To install the plugin, run `npm install docusaurus-plugin-ai-chat`...",
+  "citations": [
+    {
+      "route": "/docs/intro",
+      "anchor": "installation",
+      "title": "Introduction",
+      "snippet": "Installation\n\nRun the following command..."
+    }
+  ]
+}
+```
+
+**Status Codes:**
+
+- `200` - Success
+- `400` - Bad request (missing message)
+- `429` - Rate limit exceeded
+- `500` - Server error
+
+### POST /api/ai-chat/stream
+
+Streaming chat endpoint using Server-Sent Events (SSE).
+
+**Request:** Same as `/api/ai-chat`
+
+**Response:** SSE stream
+
+**Event Format:**
+
+```typescript
+type StreamEvent = 
+  | { type: 'token'; data: string }
+  | { type: 'citations'; data: Citation[] }
+  | { type: 'error'; data: string };
+```
+
+**Example Stream:**
+
+```
+data: {"type":"token","data":"To"}
+
+data: {"type":"token","data":" install"}
+
+data: {"type":"token","data":" the"}
+
+data: {"type":"citations","data":[...]}
+
+data: [DONE]
+```
+
+**Usage Example:**
+
+```javascript
+const response = await fetch('/api/ai-chat/stream', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ message: 'How do I install?' }),
+});
+
+const reader = response.body.getReader();
+const decoder = new TextDecoder();
+
+while (true) {
+  const { done, value } = await reader.read();
+  if (done) break;
+  
+  const text = decoder.decode(value);
+  const lines = text.split('\n');
+  
+  for (const line of lines) {
+    if (line.startsWith('data: ')) {
+      const data = line.slice(6);
+      if (data === '[DONE]') break;
+      
+      const event = JSON.parse(data);
+      if (event.type === 'token') {
+        console.log(event.data);
+      }
+    }
+  }
+}
+```
+
+### GET /api/ai-chat/health
+
+Health check endpoint.
+
+**Response:**
+
+```json
+{
+  "status": "ok"
+}
+```
+
+## Client API
+
+### useAiChat Hook
+
+React hook for managing chat state.
+
+```typescript
+function useAiChat(options?: UseAiChatOptions): UseAiChatReturn
+
+interface UseAiChatOptions {
+  endpointUrl?: string | null;
+  enableStreaming?: boolean;
+  currentRoute?: string;
+}
+
+interface UseAiChatReturn {
+  messages: Message[];
+  isLoading: boolean;
+  error: string | null;
+  sendMessage: (content: string) => Promise<void>;
+  clearHistory: () => void;
+  cancelRequest: () => void;
+}
+
+interface Message {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  citations?: Citation[];
+  timestamp: number;
+}
+```
+
+**Example:**
+
+```typescript
+import { useAiChat } from 'docusaurus-plugin-ai-chat/client/useAiChat';
+
+function MyComponent() {
+  const { messages, isLoading, sendMessage, clearHistory } = useAiChat({
+    endpointUrl: '/api/ai-chat',
+    enableStreaming: true,
+  });
+  
+  const handleSubmit = () => {
+    sendMessage('How do I configure this?');
+  };
+  
+  return (
+    <div>
+      {messages.map(msg => (
+        <div key={msg.id}>{msg.content}</div>
+      ))}
+      <button onClick={handleSubmit} disabled={isLoading}>
+        Send
+      </button>
+    </div>
+  );
+}
+```
+
+### AiChatPanel Component
+
+Main UI component.
+
+```typescript
+interface AiChatPanelProps {
+  config?: {
+    endpointUrl?: string | null;
+    enableStreaming?: boolean;
+  };
+}
+
+function AiChatPanel(props: AiChatPanelProps): JSX.Element
+```
+
+**Example:**
+
+```typescript
+import { AiChatPanel } from 'docusaurus-plugin-ai-chat/client/AiChatPanel';
+
+function App() {
+  return (
+    <AiChatPanel 
+      config={{
+        endpointUrl: '/api/ai-chat',
+        enableStreaming: true,
+      }}
+    />
+  );
+}
+```
+
+## Server Handler
+
+### createHandler
+
+Create Express app with AI chat endpoints.
+
+```typescript
+function createHandler(
+  options: PluginOptions,
+  indexPath: string
+): express.Express
+```
+
+**Example:**
+
+```typescript
+import { createHandler } from 'docusaurus-plugin-ai-chat/lib/server/handler';
+import path from 'path';
+
+const app = createHandler(
+  {
+    provider: 'openai-compatible',
+    apiKey: process.env.AI_API_KEY,
+    model: 'gpt-4o-mini',
+    embeddingsModel: 'text-embedding-3-small',
+    // ... other options
+  },
+  path.join(__dirname, '.docusaurus/ai-index.json')
+);
+
+app.listen(3001, () => {
+  console.log('Server running on port 3001');
+});
+```
+
+### startServer
+
+Start standalone server (convenience function).
+
+```typescript
+function startServer(
+  options: PluginOptions,
+  indexPath: string,
+  port?: number
+): void
+```
+
+**Example:**
+
+```typescript
+import { startServer } from 'docusaurus-plugin-ai-chat/lib/server/handler';
+
+startServer(
+  {
+    provider: 'openai-compatible',
+    apiKey: process.env.AI_API_KEY,
+    model: 'gpt-4o-mini',
+    embeddingsModel: 'text-embedding-3-small',
+  },
+  '.docusaurus/ai-index.json',
+  3001
+);
+```
+
+## RAG Engine
+
+### RAGEngine Class
+
+Core retrieval and generation engine.
+
+```typescript
+class RAGEngine {
+  constructor(options: PluginOptions, indexPath: string);
+  
+  generateAnswer(request: ChatRequest): Promise<ChatResponse>;
+  
+  generateStreamingAnswer(
+    request: ChatRequest
+  ): AsyncGenerator<{ type: 'token' | 'citations'; data: any }, void, unknown>;
+}
+```
+
+**Example:**
+
+```typescript
+import { RAGEngine } from 'docusaurus-plugin-ai-chat/lib/runtime/ragEngine';
+
+const engine = new RAGEngine(
+  {
+    provider: 'openai-compatible',
+    apiKey: process.env.AI_API_KEY,
+    model: 'gpt-4o-mini',
+    embeddingsModel: 'text-embedding-3-small',
+    topK: 6,
+  },
+  '.docusaurus/ai-index.json'
+);
+
+const response = await engine.generateAnswer({
+  message: 'How do I install this?',
+  currentRoute: '/docs/intro',
+});
+
+console.log(response.answer);
+console.log(response.citations);
+```
+
+## Vector Store
+
+### JSONVectorStore Class
+
+JSON-based vector storage.
+
+```typescript
+class JSONVectorStore {
+  constructor(indexPath: string);
+  
+  load(): Promise<void>;
+  
+  search(
+    queryEmbedding: number[],
+    topK: number,
+    filterByRoute?: string
+  ): Promise<SearchResult[]>;
+  
+  getByDocId(docId: string): Promise<Chunk[]>;
+  
+  getByPermalink(permalink: string): Promise<Chunk[]>;
+}
+
+interface SearchResult {
+  chunk: Chunk;
+  similarity: number;
+}
+```
+
+## Types
+
+### Core Types
+
+```typescript
+interface Chunk {
+  id: string;
+  docId: string;
+  permalink: string;
+  heading?: string;
+  headingId?: string;
+  text: string;
+  tokens: number;
+  hash: string;
+  embedding?: number[];
+}
+
+interface DocMetadata {
+  id: string;
+  title: string;
+  permalink: string;
+  filePath: string;
+  source: string;
+  headings: Heading[];
+  codeBlocks: CodeBlock[];
+}
+
+interface Heading {
+  level: number;
+  text: string;
+  id: string;
+}
+
+interface CodeBlock {
+  language: string;
+  code: string;
+  lineStart?: number;
+}
+
+interface IndexManifest {
+  version: string;
+  generatedAt: string;
+  documentsCount: number;
+  chunksCount: number;
+  embeddingsModel: string;
+}
+```
+
+## Next Steps
+
+- [Configuration Guide](./configuration)
+- [Security Best Practices](./security)
