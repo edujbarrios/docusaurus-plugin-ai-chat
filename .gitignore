@@ -7,7 +7,7 @@ pnpm-lock.yaml
 # Build output
 lib/
 dist/
-build/
+/build/
 .docusaurus/
 
 # IDE
