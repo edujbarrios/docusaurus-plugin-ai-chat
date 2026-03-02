@@ -1,9 +1,6 @@
-# Docusaurus AI Chat Plugin
+# Docusaurus AI Chat Plugin8
 
-[![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![npm version](https://img.shields.io/npm/v/docusaurus-plugin-ai-chat.svg)](https://www.npmjs.com/package/docusaurus-plugin-ai-chat)
-
-A powerful AI-powered contextual chat plugin for Docusaurus that brings intelligent, RAG-based assistance to your documentation. Built with TypeScript, React, and OpenAI-compatible APIs.
+A innovative AI-powered contextual chat plugin for Docusaurus that brings intelligent, RAG-based assistance to your documentation. Built with TypeScript, React, and OpenAI-compatible APIs.
 
 ## ✨ Features
 
@@ -21,16 +18,6 @@ A powerful AI-powered contextual chat plugin for Docusaurus that brings intellig
 
 > **Note:** This plugin is not yet published to npm. Use one of the following methods:
 
-### Option 1: Install from GitHub (after pushing)
-
-```bash
-npm install edujbarrios/docusaurus-plugin-ai-chat
-# or
-yarn add edujbarrios/docusaurus-plugin-ai-chat
-```
-
-### Option 2: Local Development
-
 ```bash
 # Clone the repository
 git clone https://github.com/edujbarrios/docusaurus-plugin-ai-chat.git
@@ -45,19 +32,6 @@ npm link
 
 # In your Docusaurus project
 npm link docusaurus-plugin-ai-chat
-```
-
-### Option 3: Publish to npm (for maintainers)
-
-```bash
-# Login to npm
-npm login
-
-# Publish
-npm publish
-
-# Then users can install with:
-# npm install docusaurus-plugin-ai-chat
 ```
 
 ## 🚀 Quick Start
